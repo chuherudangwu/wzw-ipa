@@ -52,7 +52,8 @@ final class RootCoordinator {
         stopHeartbeat()
         let account = KMStore.account
         guard !account.isEmpty else { return }
-        let t = Timer.scheduledTimer(withTimeInterval: AppConfig.heartbeatInterval, repeats: true) { [weak self] _ in
+        let interval = max(60, XbzhanAPI.softJump)
+        let t = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             self?.beat()
         }
         RunLoop.main.add(t, forMode: .common)

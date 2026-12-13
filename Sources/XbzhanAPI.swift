@@ -104,6 +104,22 @@ final class XbzhanAPI {
     private(set) var token: String = KMStore.token
     private(set) var cookie: String = KMStore.cookie
 
+    /// 服务端下发的运行参数（init 返回 result 内）
+    static var softJump: TimeInterval = AppConfig.heartbeatInterval
+    static var softNotice: String = ""
+    static var softName: String = AppConfig.appTitle
+
+    private static func applySoftwareInfo(_ r: XZResponse) {
+        guard let result = r.result else { return }
+        if let v = result["softJump"] as? Int, v >= 30 {
+            softJump = TimeInterval(v)
+        } else if let s = result["softJump"] as? String, let v = Int(s), v >= 30 {
+            softJump = TimeInterval(v)
+        }
+        if let n = result["softNotice"] as? String { softNotice = n }
+        if let n = result["softName"] as? String, !n.isEmpty { softName = n }
+    }
+
     private lazy var session: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = AppConfig.requestTimeout
@@ -240,7 +256,10 @@ final class XbzhanAPI {
             }
             return
         }
-        send(path: "init", params: [:], completion: completion)
+        send(path: "init", params: [:]) { result in
+            if case .success(let resp) = result { XbzhanAPI.applySoftwareInfo(resp) }
+            completion(result)
+        }
     }
 
     /// 卡密登录

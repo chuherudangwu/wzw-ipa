@@ -2,3 +2,4 @@ build/
 out/
 _t/
 *.xcuserdatad
+Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png

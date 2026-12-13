@@ -8,6 +8,10 @@ if ! command -v xcodegen >/dev/null 2>&1; then
   exit 1
 fi
 
+# 图标以 base64 文本入库，构建前还原为 png
+base64 -D -i Resources/icon-1024.png.b64 -o Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+ls -l Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+
 xcodegen generate --spec project.yml --project .
 
 xcodebuild \

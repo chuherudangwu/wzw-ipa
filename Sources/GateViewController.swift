@@ -146,8 +146,9 @@ final class GateViewController: UIViewController, UITextFieldDelegate {
             case .failure(let e):
                 DispatchQueue.main.async { self.setBusy(false, e.localizedDescription) }
             case .success(let initResp):
-                if let status = initResp.result?["softStatus"] as? String, status == "0" {
-                    DispatchQueue.main.async { self.setBusy(false, "该软件已被停用") }
+                let softStatus = (initResp.result?["softStatus"] as? String) ?? ""
+                if !softStatus.isEmpty && softStatus != "正常" {
+                    DispatchQueue.main.async { self.setBusy(false, "软件状态：\(softStatus)") }
                     return
                 }
                 DispatchQueue.main.async { self.statusLabel.text = "正在验证卡密…" }
