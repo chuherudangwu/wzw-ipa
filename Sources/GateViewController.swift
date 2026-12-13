@@ -5,7 +5,9 @@ final class GradientView: UIView {
     override class var layerClass: AnyClass { CAGradientLayer.self }
     private var gradientLayer: CAGradientLayer { layer as! CAGradientLayer }
 
-    init(colors: [UIColor], start: CGPoint = CGPoint(x: 0, y: 0), end: CGPoint(x: 1, y: 1)) {
+    init(colors: [UIColor],
+         start: CGPoint = .zero,
+         end: CGPoint = CGPoint(x: 1, y: 1)) {
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         gradientLayer.colors = colors.map { $0.cgColor }
@@ -308,30 +310,22 @@ final class GateViewController: UIViewController, UITextFieldDelegate {
         tabVerify.tag = 0
         tabNotice.tag = 1
 
-        // 防御：约束两端必须在同一视图树里。tab 按钮此时应已被 card → tabsRow 持有；
-        // 若调用顺序被打乱（例如以后又挪回 buildTabs 先行），直接跳过下划线，
-        // 宁可少一条装饰线也不能让 activate 抛异常把 App 打崩在启动阶段。
-        guard tabVerify.superview != nil, tabNotice.superview != nil,
-              tabVerify.isDescendant(of: card), tabNotice.isDescendant(of: card) else {
-            return
-        }
-
-        for bar in [tabVerifyBar, tabNoticeBar] {
+        // 下划线直接做 tab 按钮的子视图：父子同树，任何调用顺序下 activate 都不会
+        // 因「no common ancestor」抛 NSInternalInconsistencyException。
+        for (btn, bar) in [(tabVerify, tabVerifyBar), (tabNotice, tabNoticeBar)] {
             bar.backgroundColor = C.blue
             bar.layer.cornerRadius = 1.5
             bar.translatesAutoresizingMaskIntoConstraints = false
-            card.addSubview(bar)
+            btn.addSubview(bar)
             NSLayoutConstraint.activate([
                 bar.widthAnchor.constraint(equalToConstant: 26),
-                bar.heightAnchor.constraint(equalToConstant: 3)
+                bar.heightAnchor.constraint(equalToConstant: 3),
+                bar.centerXAnchor.constraint(equalTo: btn.centerXAnchor),
+                bar.bottomAnchor.constraint(equalTo: btn.bottomAnchor)
             ])
         }
-        NSLayoutConstraint.activate([
-            tabVerifyBar.centerXAnchor.constraint(equalTo: tabVerify.centerXAnchor),
-            tabVerifyBar.bottomAnchor.constraint(equalTo: tabVerify.bottomAnchor),
-            tabNoticeBar.centerXAnchor.constraint(equalTo: tabNotice.centerXAnchor),
-            tabNoticeBar.bottomAnchor.constraint(equalTo: tabNotice.bottomAnchor)
-        ])
+        // 分割线横跨卡片，需要 tab 按钮已在 card 树内，否则跳过（宁可少一条线）
+        guard tabVerify.isDescendant(of: card) else { return }
         // 分割线
         let line = UIView()
         line.backgroundColor = C.line
