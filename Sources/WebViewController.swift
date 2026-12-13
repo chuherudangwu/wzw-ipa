@@ -14,6 +14,9 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     private let bg = UIColor(red: 0.04, green: 0.05, blue: 0.08, alpha: 1)
 
+    /// 主程序为深色页面，状态栏用白色文字
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = bg
@@ -65,7 +68,8 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         NSLayoutConstraint.activate([
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            webView.topAnchor.constraint(equalTo: view.topAnchor),
+            // 顶部让出状态栏：页面标题不再压到时间/信号上
+            webView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
