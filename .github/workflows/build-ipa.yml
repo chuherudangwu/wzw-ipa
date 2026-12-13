@@ -63,7 +63,8 @@ jobs:
           APP="build/Build/Products/Release-iphoneos/WZW.app"
           test -d "$APP"
           /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.zhudong.wzw" "$APP/Info.plist"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 王中王" "$APP/Info.plist" || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 竞价王中王" "$APP/Info.plist" || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName 竞价王中王" "$APP/Info.plist" || true
           rm -rf out && mkdir -p out/Payload
           cp -R "$APP" out/Payload/
           find out/Payload -name "*.dSYM" -prune -exec rm -rf {} +
@@ -86,7 +87,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: 王中王 build ${{ github.run_number }}
+          name: 竞价王中王 build ${{ github.run_number }}
           body: |
             未签名 ipa，arm64，iOS 13+，用全能签重签安装。
             内置卡密验证门：验证通过后才加载主程序页面。

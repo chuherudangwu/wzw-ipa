@@ -46,6 +46,7 @@ enum AppConfig {
 
     /// 验证通过后加载的主页面（bundle 内 www/index.html）
     static let mainEntry = "index.html"
-    static let appTitle = "王中王"
+    /// 应用显示名（与 Info.plist CFBundleDisplayName 一致）
+    static let appTitle = "竞价王中王"
     static let killOnHeartbeatFail = true
 }

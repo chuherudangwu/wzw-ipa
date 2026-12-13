@@ -108,6 +108,8 @@ final class XbzhanAPI {
     static var softJump: TimeInterval = AppConfig.heartbeatInterval
     static var softNotice: String = ""
     static var softName: String = AppConfig.appTitle
+    static var softStatus: String = ""
+    static var unbindTime: Int = 0
 
     private static func applySoftwareInfo(_ r: XZResponse) {
         guard let result = r.result else { return }
@@ -118,6 +120,9 @@ final class XbzhanAPI {
         }
         if let n = result["softNotice"] as? String { softNotice = n }
         if let n = result["softName"] as? String, !n.isEmpty { softName = n }
+        if let s = result["softStatus"] as? String { softStatus = s }
+        if let v = result["unbindTime"] as? Int { unbindTime = v }
+        else if let s = result["unbindTime"] as? String, let v = Int(s) { unbindTime = v }
     }
 
     private lazy var session: URLSession = {
@@ -310,6 +315,19 @@ final class XbzhanAPI {
     /// 退出登录
     func logout(account: String, completion: @escaping (Result<XZResponse, Error>) -> Void) {
         send(path: "logout", params: ["account": account], completion: completion)
+    }
+
+    /// 检查更新：code 200 有新版本（result 内 updateUrl），code 330 暂无更新
+    func checkUpdate(completion: @escaping (Result<XZResponse, Error>) -> Void) {
+        send(path: "update", params: [:], completion: completion)
+    }
+
+    /// 公告（服务端若无独立公告体，仍以 init 的 softNotice 为准）
+    func notice(completion: @escaping (Result<XZResponse, Error>) -> Void) {
+        send(path: "notice", params: [:]) { result in
+            if case .success(let r) = result { XbzhanAPI.applySoftwareInfo(r) }
+            completion(result)
+        }
     }
 
     func resetToken() {

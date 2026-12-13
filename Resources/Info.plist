@@ -11,13 +11,13 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>王中王</string>
+	<string>竞价王中王</string>
 	<key>CFBundleDisplayName</key>
-	<string>王中王</string>
+	<string>竞价王中王</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.3</string>
+	<string>2.4</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>CFBundleIcons</key>
@@ -63,7 +63,7 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>UIStatusBarStyle</key>
-	<string>UIStatusBarStyleLightContent</string>
+	<string>UIStatusBarStyleDarkContent</string>
 	<key>UIRequiresFullScreen</key>
 	<false/>
 	<key>NSAppTransportSecurity</key>
