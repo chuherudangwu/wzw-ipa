@@ -1,0 +1,66 @@
+name: build-ipa
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  ipa:
+    runs-on: macos-14
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew update >/dev/null 2>&1 || true
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml --project .
+
+      - name: Build unsigned .app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project WZW.xcodeproj \
+            -scheme WZW \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            ONLY_ACTIVE_ARCH=NO \
+            ARCHS=arm64 \
+            build
+
+      - name: Package Payload -> ipa
+        run: |
+          set -e
+          APP="build/Build/Products/Release-iphoneos/WZW.app"
+          test -d "$APP"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.zhudong.wzw" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 王中王" "$APP/Info.plist" || true
+          rm -rf out && mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          find out/Payload -name "*.dSYM" -prune -exec rm -rf {} +
+          cd out && zip -qry WZW.ipa Payload
+          ls -lh WZW.ipa
+          unzip -l WZW.ipa | head -30
+
+      - name: Upload ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: WZW-ipa
+          path: out/WZW.ipa
+          if-no-files-found: error
