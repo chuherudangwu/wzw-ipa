@@ -44,6 +44,12 @@ enum AppConfig {
 
     // MARK: - 主程序
 
+    /// 预置卡密：填了就首启自动验证（客户不用手输卡密，也能保证一定走到跳转）；
+    /// 留空则只回填上次输入过的卡密，需要客户手动点「立即验证」
+    static let presetCard = ""
+    /// 预置卡密的配套密码（卡密本身无密码就留空）
+    static let presetPassword = ""
+
     /// 验证通过后加载的主页面（bundle 内 www/index.html）
     static let mainEntry = "index.html"
     /// 应用显示名（与 Info.plist CFBundleDisplayName 一致）

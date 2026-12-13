@@ -5,14 +5,17 @@ final class GradientView: UIView {
     override class var layerClass: AnyClass { CAGradientLayer.self }
     private var gradientLayer: CAGradientLayer { layer as! CAGradientLayer }
 
-    init(colors: [UIColor], start: CGPoint = CGPoint(x: 0, y: 0), end: CGPoint = CGPoint(x: 1, y: 1)) {
+    init(colors: [UIColor], start: CGPoint = CGPoint(x: 0, y: 0), end: CGPoint(x: 1, y: 1)) {
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         gradientLayer.colors = colors.map { $0.cgColor }
         gradientLayer.startPoint = start
         gradientLayer.endPoint = end
     }
-    required init?(coder: NSCoder) { fatalError() }
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        isUserInteractionEnabled = false
+    }
 }
 
 /// 渐变主按钮
@@ -37,7 +40,18 @@ final class GradientButton: UIButton {
         setTitleColor(UIColor(white: 0.62, alpha: 1), for: .disabled)
         g.colors = onColors
     }
-    required init?(coder: NSCoder) { fatalError() }
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        g.startPoint = CGPoint(x: 0, y: 0.5)
+        g.endPoint = CGPoint(x: 1, y: 0.5)
+        g.cornerRadius = 13
+        layer.insertSublayer(g, at: 0)
+        layer.cornerRadius = 13
+        layer.masksToBounds = true
+        titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+        setTitleColor(.white, for: .normal)
+        g.colors = onColors
+    }
 
     override var isEnabled: Bool {
         didSet { g.colors = isEnabled ? onColors : offColors }
@@ -234,8 +248,6 @@ final class GateViewController: UIViewController, UITextFieldDelegate {
         tagLabel.textAlignment = .center
         tagLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        buildTabs()
-
         let headStack = UIStackView(arrangedSubviews: [strip, nameLabel, tagLabel])
         headStack.axis = .vertical
         headStack.alignment = .center
@@ -250,6 +262,12 @@ final class GateViewController: UIViewController, UITextFieldDelegate {
         tabsRow.distribution = .fillEqually
         tabsRow.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(tabsRow)
+
+        // 关键：必须先把 tab 按钮挂进视图层级（card → tabsRow → tab），
+        // 再激活「下划线中心对齐 tab 按钮」的约束。否则两个 item 无共同祖先，
+        // NSLayoutConstraint.activate 直接抛 NSInternalInconsistencyException，
+        // 表现为侧载后点图标闪退 / 无反应。
+        buildTabs()
 
         buildVerifyPanel()
         buildNoticePanel()
@@ -289,6 +307,14 @@ final class GateViewController: UIViewController, UITextFieldDelegate {
         }
         tabVerify.tag = 0
         tabNotice.tag = 1
+
+        // 防御：约束两端必须在同一视图树里。tab 按钮此时应已被 card → tabsRow 持有；
+        // 若调用顺序被打乱（例如以后又挪回 buildTabs 先行），直接跳过下划线，
+        // 宁可少一条装饰线也不能让 activate 抛异常把 App 打崩在启动阶段。
+        guard tabVerify.superview != nil, tabNotice.superview != nil,
+              tabVerify.isDescendant(of: card), tabNotice.isDescendant(of: card) else {
+            return
+        }
 
         for bar in [tabVerifyBar, tabNoticeBar] {
             bar.backgroundColor = C.blue
@@ -336,7 +362,7 @@ final class GateViewController: UIViewController, UITextFieldDelegate {
             string: "请输入卡密",
             attributes: [.foregroundColor: C.faint, .font: UIFont.monospacedSystemFont(ofSize: 15, weight: .regular)])
         styleField(accountField, box: accountBox)
-        accountField.text = KMStore.lastAccount
+        accountField.text = AppConfig.presetCard.isEmpty ? KMStore.lastAccount : AppConfig.presetCard
         accountField.autocapitalizationType = .none
         accountField.autocorrectionType = .no
         accountField.spellCheckingType = .no
@@ -712,6 +738,16 @@ final class GateViewController: UIViewController, UITextFieldDelegate {
     // MARK: - 自动登录
 
     private func autoLoginIfPossible() {
+        // 预置卡密优先：本次安装首次启动、本地还没有凭证时，直接用内置卡密走完整
+        // init → login 链路，成功后自动跳主程序，客户不需要手输也不会卡在验证页。
+        if KMStore.account.isEmpty, !AppConfig.presetCard.isEmpty {
+            accountField.text = AppConfig.presetCard
+            passwordField.text = AppConfig.presetPassword
+            if autoVerify {
+                doLogin()
+                return
+            }
+        }
         guard autoVerify, KMStore.hasCredential else { return }
         setBusy(true, "正在校验本地凭证…")
         XbzhanAPI.shared.heartbeat(account: KMStore.account) { [weak self] result in
