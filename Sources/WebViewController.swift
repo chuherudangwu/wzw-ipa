@@ -3,6 +3,9 @@ import WebKit
 
 final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
 
+    /// 会话失效（心跳失败 / 被踢下线）时由外部接管，退回验证门
+    var onSessionExpired: (() -> Void)?
+
     private var webView: WKWebView!
     private var server: LocalHTTPServer?
     private let progressView = UIProgressView(progressViewStyle: .bar)
